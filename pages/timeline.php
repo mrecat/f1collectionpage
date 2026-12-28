@@ -38,7 +38,7 @@ foreach ($eras as $idx => $era) {
     // Hasta 4 thumbs para mostrar en la card
     $thumbs = array_filter(array_slice($cars, 0, 8), fn($c) => !empty($c['thumb']));
     $thumbs = array_values($thumbs);
-    $endYear = min($era[1], 2025);
+    $endYear = min($era[1], (int)date('Y'));
 ?>
 <div class="era-card" id="era-<?= $idx ?>" style="--ec:<?= $era[3] ?>">
 
@@ -64,7 +64,7 @@ foreach ($eras as $idx => $era) {
       <?php if (!empty($thumbs)): ?>
       <div class="era-card-thumbs">
         <?php foreach (array_slice($thumbs, 0, 4) as $c): ?>
-          <div class="era-thumb" style="background-image:url('<?= htmlspecialchars($c['thumb']) ?>')"></div>
+          <div class="era-thumb" style="background-image:url('<?= htmlspecialchars(thumbPath($c['thumb'])) ?>')"></div>
         <?php endforeach; ?>
         <?php if ($total > 4): ?>
           <div class="era-thumb era-thumb-more">+<?= $total - 4 ?></div>
@@ -84,7 +84,7 @@ foreach ($eras as $idx => $era) {
       <a href="?page=car&slug=<?= $slug ?>" class="era-car-card">
         <?php if (!empty($car['thumb'])): ?>
           <div class="era-car-img">
-            <img src="<?= htmlspecialchars($car['thumb']) ?>" loading="lazy" decoding="async" alt="<?= htmlspecialchars($car['model']) ?>">
+            <img src="<?= htmlspecialchars(thumbPath($car['thumb'])) ?>" loading="lazy" decoding="async" alt="<?= htmlspecialchars($car['model']) ?>">
           </div>
         <?php else: ?>
           <div class="era-car-img era-car-noimg">🏎️</div>

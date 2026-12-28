@@ -76,7 +76,7 @@ $backCrumb   = $isFangioCar ? 'Museo Fangio' : 'Colección';
           <div class="car-gal-thumb <?= $i===0?'active':'' ?>"
                onclick="galTo(<?= $i ?>)"
                title="<?= PHOTO_TYPES[$img['type']]['label'] ?>"
-               style="background-image:url('<?= htmlspecialchars($img['path']) ?>')">
+               style="background-image:url('<?= htmlspecialchars(thumbPath($img['path'])) ?>')">
           </div>
         <?php endforeach; ?>
       </div>
@@ -224,7 +224,13 @@ function updateGalUI(n) {
   document.getElementById('galCurr') && (document.getElementById('galCurr').textContent = n + 1);
   var thumbs = document.querySelectorAll('.car-gal-thumb');
   thumbs.forEach(function(t, i) { t.classList.toggle('active', i === n); });
-  if (thumbs[n]) thumbs[n].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  // Mover solo la tira de miniaturas: scrollIntoView arrastraba también la
+  // página hacia arriba cada vez que la galería rotaba sola.
+  if (thumbs[n]) {
+    var strip = thumbs[n].parentElement;
+    var dx = thumbs[n].getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollTo({ left: strip.scrollLeft + dx - (strip.clientWidth - thumbs[n].offsetWidth) / 2, behavior: 'smooth' });
+  }
 }
 
 function galSetImage(n, dir) {

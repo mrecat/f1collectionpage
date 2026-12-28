@@ -22,6 +22,9 @@ $admin       = isAdmin();
   <input type="hidden" name="sort" value="<?= $filters['sort'] ?>">
   <input type="hidden" name="dir"  value="<?= $filters['dir'] ?>">
 
+  <?php $activeFilters = count(array_filter([$filters['year'], $filters['team'], $filters['collection']])); ?>
+  <button type="button" class="filters-toggle<?= $activeFilters ? ' has-active' : '' ?>" aria-expanded="false">⚙️ Filtros<?= $activeFilters ? " ($activeFilters)" : '' ?></button>
+
   <select name="year" onchange="this.form.submit()">
     <option value="">— Año —</option>
     <?php foreach ($years as $y): ?>
@@ -92,7 +95,7 @@ $admin       = isAdmin();
     <!-- Foto del modelo a escala -->
     <div class="mini-card-img">
       <?php if ($item['scale_img']): ?>
-        <img src="<?= htmlspecialchars($item['scale_img']) ?>" loading="lazy" decoding="async" alt="<?= htmlspecialchars($item['model']) ?>">
+        <img src="<?= htmlspecialchars(thumbPath($item['scale_img'])) ?>" loading="lazy" decoding="async" alt="<?= htmlspecialchars($item['model']) ?>">
       <?php else: ?>
         <span class="mini-card-noimg">🔬</span>
       <?php endif; ?>

@@ -430,6 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
         shownSlugs.delete(currentSlug);
         tile.setAttribute('href', '?page=car&slug=' + next.slug);
+        img.srcset = next.small + ' 480w, ' + next.thumb + ' 1600w';
         img.src = next.thumb;
         img.alt = next.model || '';
 

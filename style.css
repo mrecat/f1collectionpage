@@ -106,6 +106,8 @@ header {
 }
 .logo-sub { display: block; font-family: 'Formula1', sans-serif; font-size: 13px; color: var(--muted); letter-spacing: 2px; }
 nav { display: flex; gap: 2px; flex-wrap: wrap; }
+/* Botones que solo se ven en celular (ver mobile.css) */
+.nav-toggle, .filters-toggle { display: none; }
 nav a {
   color: var(--text2); text-decoration: none; font-family: 'Formula1', sans-serif;
   font-size: 13px; font-weight: 700; letter-spacing: 0.5px; padding: 9px 12px;

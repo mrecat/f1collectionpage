@@ -42,7 +42,7 @@ if ($page === 'car' && isset($_GET['slug'])) {
             : 'Miniatura del ' . $carSeo['model'] . ' (' . $carSeo['year'] . '). Colección F1 a escala.';
         if ($carSeo['note']) $seoDesc = $carSeo['note'];
         if ($thumb) $seoImg = $siteUrl . '/' . ltrim($thumb, '/');
-        $seoUrl = $siteUrl . '/?page=car&slug=' . urlencode($_GET['slug']);
+        $seoUrl = $siteUrl . '/?page=car&slug=' . urlencode(makeCarSlug($carSeo));
     }
 } elseif ($page === 'edit' && isset($_GET['id'])) {
     $carEditSeo = getCarById((int)$_GET['id']);
@@ -98,7 +98,8 @@ if ($page === 'car' && isset($_GET['slug'])) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
 <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
-<link rel="stylesheet" href="enhancements.css">
+<link rel="stylesheet" href="enhancements.css?v=<?= filemtime(__DIR__ . '/enhancements.css') ?>">
+<link rel="stylesheet" href="mobile.css?v=<?= filemtime(__DIR__ . '/mobile.css') ?>" media="(max-width: 900px)">
 </head>
 <body class="<?= $isFangio ? 'theme-fangio' : '' ?>">
 
@@ -114,7 +115,8 @@ if ($page === 'car' && isset($_GET['slug'])) {
         <span class="logo-sub"><?= SITE_SUB ?></span>
       </div>
     </a>
-    <nav>
+    <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteNav">☰ Menú</button>
+    <nav id="siteNav">
       <a href="?page=home"       class="<?= $page==='home'?'active':'' ?>">🏠 Inicio</a>
       <a href="?page=collection" class="<?= $page==='collection'?'active':'' ?>">🏎️ Autos</a>
       <a href="?page=miniaturas" class="<?= $page==='miniaturas'?'active':'' ?>">🔬 Miniaturas</a>
@@ -201,6 +203,6 @@ window.__F1_SEARCH_DATA__ = <?php
     }, $allCarsSearch), JSON_UNESCAPED_UNICODE);
 ?>;
 </script>
-<script src="enhancements.js"></script>
+<script src="enhancements.js?v=<?= filemtime(__DIR__ . '/enhancements.js') ?>"></script>
 </body>
 </html>

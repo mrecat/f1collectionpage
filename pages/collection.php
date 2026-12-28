@@ -33,6 +33,9 @@ $msg     = $_GET['msg'] ?? '';
   <input type="hidden" name="page" value="collection">
   <input type="text" name="q" placeholder="🔍  Buscar piloto, auto, nota…" value="<?= htmlspecialchars($filters['q']) ?>">
 
+  <?php $activeFilters = count(array_filter([$filters['year'], $filters['team'], $filters['driver'], $filters['maker']])); ?>
+  <button type="button" class="filters-toggle<?= $activeFilters ? ' has-active' : '' ?>" aria-expanded="false">⚙️ Filtros<?= $activeFilters ? " ($activeFilters)" : '' ?></button>
+
   <select name="year" onchange="this.form.submit()">
     <option value="">— Año —</option>
     <?php foreach ($years as $y): ?>
@@ -122,7 +125,7 @@ $msg     = $_GET['msg'] ?? '';
     <tbody>
       <?php foreach ($cars as $car): ?>
       <?php
-        $imgPath = getFirstImage((int)$car['id']) ? htmlspecialchars(getFirstImage((int)$car['id'])) : '';
+        $imgPath = htmlspecialchars(thumbPath(getFirstImage((int)$car['id'])));
       ?>
       <tr style="--team:<?= teamColor($car['team']) ?>">
 
@@ -192,7 +195,7 @@ $msg     = $_GET['msg'] ?? '';
 <div class="coll-cards-grid" id="collCardsGrid" style="display:none;">
   <?php foreach ($cars as $car): ?>
   <?php
-    $imgPath2 = getFirstImage((int)$car['id']) ? htmlspecialchars(getFirstImage((int)$car['id'])) : '';
+    $imgPath2 = htmlspecialchars(thumbPath(getFirstImage((int)$car['id'])));
     $carSlug2 = htmlspecialchars(makeCarSlug($car));
   ?>
   <a href="?page=car&slug=<?= $carSlug2 ?>" class="coll-card" style="--team:<?= teamColor($car['team']) ?>">
@@ -247,7 +250,7 @@ $msg     = $_GET['msg'] ?? '';
 
 <script>
 // ── View toggle ────────────────────────────────────
-function setView(v) {
+function setView(v, remember) {
   var table = document.getElementById('collTableWrap');
   var cards = document.getElementById('collCardsGrid');
   var btnT  = document.getElementById('btnViewTable');
@@ -263,12 +266,16 @@ function setView(v) {
     btnT && btnT.classList.add('active');
     btnC && btnC.classList.remove('active');
   }
-  try { localStorage.setItem('f1collView', v); } catch(e) {}
+  if (remember !== false) {
+    try { localStorage.setItem('f1collView', v); } catch(e) {}
+  }
 }
 (function() {
   var saved = '';
   try { saved = localStorage.getItem('f1collView') || ''; } catch(e) {}
-  if (saved === 'cards') setView('cards');
+  // En celular la tabla no entra: si no eligió nada, arranca en cards
+  if (!saved && window.matchMedia('(max-width: 768px)').matches) saved = 'cards';
+  if (saved === 'cards') setView('cards', false);
 })();
 </script>
 

@@ -200,6 +200,50 @@ function convertUploadToWebp(string $dir, string $name): string {
     return $newName;
 }
 
+// ─── Versiones livianas para los listados ─────────────────────────────────────
+// Cada foto tiene una copia de hasta 480px en data/images/thumbs/, con el mismo
+// nombre y extensión .webp. Se crea al subirla y se borra junto con la original.
+const THUMB_DIR = 'data/images/thumbs/';
+
+function thumbFor(string $path): string {
+    return THUMB_DIR . pathinfo($path, PATHINFO_FILENAME) . '.webp';
+}
+
+// Ruta para mostrar en un listado: la liviana si existe, si no la original.
+function thumbPath(?string $path): string {
+    if (!$path) return '';
+    $thumb = thumbFor($path);
+    return is_file(__DIR__ . '/' . $thumb) ? $thumb : $path;
+}
+
+function createThumb(string $path): void {
+    if (!function_exists('imagewebp') || !function_exists('imagecreatefromstring')) return;
+    $data = @file_get_contents(__DIR__ . '/' . $path);
+    $img  = $data !== false ? @imagecreatefromstring($data) : false;
+    if (!$img) return;
+    if (!imageistruecolor($img)) imagepalettetotruecolor($img);
+
+    $w = imagesx($img); $h = imagesy($img); $max = 480;
+    if (max($w, $h) > $max) {
+        $ratio  = $max / max($w, $h);
+        $scaled = imagescale($img, max(1, (int)round($w * $ratio)), max(1, (int)round($h * $ratio)), IMG_BICUBIC);
+        if ($scaled) { imagedestroy($img); $img = $scaled; }
+    }
+    imagealphablending($img, false);
+    imagesavealpha($img, true);
+
+    if (!is_dir(__DIR__ . '/' . THUMB_DIR)) @mkdir(__DIR__ . '/' . THUMB_DIR, 0755, true);
+    $full = __DIR__ . '/' . thumbFor($path);
+    $ok   = @imagewebp($img, $full, 78);
+    imagedestroy($img);
+    if (!$ok || @filesize($full) === 0) @unlink($full);
+}
+
+function deleteThumb(string $path): void {
+    $full = __DIR__ . '/' . thumbFor($path);
+    if (is_file($full)) unlink($full);
+}
+
 function cleanOrphanImages(PDO $pdo): void {
     $imgs = $pdo->query("SELECT id, path FROM car_images")->fetchAll(PDO::FETCH_ASSOC);
     foreach ($imgs as $img) {
@@ -226,7 +270,7 @@ function seedData(PDO $pdo): void {
         [1954,'Mercedes Benz','Mercedes W196 (sin carenar)','Juan Manuel Fangio','IXO / Coleccion Fangio','Museo Fangio','Las "Flechas de Plata" originales en versión clásica.'],
         [1955,'Mercedes Benz','Mercedes W196','Juan Manuel Fangio','IXO / Salvat','Fórmula 1 Car Collection - Salvat','Versión carenada para circuitos de alta velocidad (Monza).'],
         [1955,'Lancia','Lancia D50','Alberto Ascari','Leyendas De La F1','Leyendas de la F1 - Planeta DeAgostini','El diseño que fusionó a Lancia con la Scuderia Ferrari.'],
-        [1956,'Maserati','Maserati 250F','Juan Manuel Fangio','IXO / Coleccion Fangio','Museo Fangio','Victoria épica de Fangio en Nürburgring 1957.'],
+        [1954,'Maserati','Maserati 250F','Juan Manuel Fangio','IXO / Coleccion Fangio','Museo Fangio','El 250F de 1954: con él, Fangio ganó en Argentina y Bélgica antes de pasar a Mercedes.'],
         [1957,'Maserati','Maserati 250F','Juan Manuel Fangio','IXO / Coleccion Fangio','Museo Fangio','Victoria épica de Fangio en Nürburgring 1957.'],
         [1957,'Maserati','Maserati 250F','Juan Manuel Fangio','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El auto más equilibrado y exitoso de la década del 50.'],
         [1958,'Ferrari','Ferrari 246 F1','Mike Hawthorn','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El último campeón del mundo con motor delantero.'],
@@ -250,7 +294,7 @@ function seedData(PDO $pdo): void {
         [1975,'Ferrari','Ferrari 312 B3','Clay Regazzoni','IXO / Salvat','Fórmula 1 Car Collection - Salvat','La evolución hacia el efecto suelo de Maranello.'],
         [1975,'Hesketh','Hesketh 308B','James Hunt','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El equipo de Lord Hesketh; lujo y velocidad sin sponsors.'],
         [1975,'March','March 751','Vittorio Brambilla','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El "Gorila de Monza" ganando en Austria bajo el diluvio.'],
-        [1976,'Brabham','Brabham BT45B','Carlos Reutemann','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El motor Alfa Romeo en el chasis blanco de Brabham.'],
+        [1976,'Brabham','Brabham BT45B','Carlos Reutemann','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El primer Brabham con motor Alfa Romeo y el último de Reutemann antes de irse a Ferrari.'],
         [1976,'McLaren','McLaren M23','James Hunt','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El auto del duelo Hunt-Lauda en la película "Rush".'],
         [1976,'Penske','Penske PC4','John Watson','IXO / Salvat','Fórmula 1 Car Collection - Salvat','Única victoria de un auto 100% estadounidense en F1.'],
         [1976,'Tyrrell','Tyrrell P34','Jody Scheckter','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El icónico experimento de 6 ruedas; ganador en Suecia.'],
@@ -314,7 +358,7 @@ function seedData(PDO $pdo): void {
         [2009,'Brawn','Brawn GP 001','Jenson Button','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El equipo que nació de las cenizas y ganó todo.'],
         [2010,'Ferrari','Ferrari F10','Felipe Massa','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El regreso de Fernando Alonso a Ferrari.'],
         [2010,'HRT','HRT F110','Bruno Senna','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El humilde equipo español con el sobrino de Senna.'],
-        [2012,'Red Bull','Red Bull RB11','Daniel Ricchardo','BBurago','BBurago F1','El auto con el diseño "camuflaje" en pretemporada.'],
+        [2012,'Red Bull','Red Bull RB11','Daniel Ricciardo','BBurago','BBurago F1','El auto con el diseño "camuflaje" en pretemporada.'],
         [2012,'Lotus','Lotus E20','Kimi Räikkönen','IXO / Salvat','Fórmula 1 Car Collection - Salvat','"I know what I\'m doing": victoria de Kimi en Abu Dhabi.'],
         [2012,'Williams','Williams FW34','Pastor Maldonado','IXO / Salvat','Fórmula 1 Car Collection - Salvat','Histórica victoria de Pastor Maldonado en España.'],
         [2013,'Ferrari','Ferrari F138','Fernando Alonso','IXO / Salvat','Fórmula 1 Car Collection - Salvat','El último auto de Alonso ganando para Ferrari.'],
@@ -340,8 +384,8 @@ function seedData(PDO $pdo): void {
         [2022,'Ferrari','Ferrari F1-75','Carlos Sainz Jr.','BBurago','BBurago F1','El regreso del efecto suelo a Ferrari; ganador en Bahrein.'],
         [2022,'Ferrari','Ferrari F1-75','Charles Leclerc','BBurago','BBurago F1','El regreso del efecto suelo a Ferrari; ganador en Bahrein.'],
         [2022,'McLaren','McLaren MCL36','Lando Norris','BBurago','BBurago F1','El McLaren que volvió a ser competitivo en la zona media.'],
-        [2022,'McLaren','McLaren MCL36','Daniel Ricchardo','BBurago','BBurago F1','El McLaren que volvió a ser competitivo en la zona media.'],
-        [2022,'Mercedes Benz','Mercedes AMG W13E Performance','George Russel','BBurago','BBurago F1','El "Zero-pod" Mercedes; diseño radical sin pontones.'],
+        [2022,'McLaren','McLaren MCL36','Daniel Ricciardo','BBurago','BBurago F1','El McLaren que volvió a ser competitivo en la zona media.'],
+        [2022,'Mercedes Benz','Mercedes AMG W13E Performance','George Russell','BBurago','BBurago F1','El "Zero-pod" Mercedes; diseño radical sin pontones.'],
         [2022,'Alpine','Alpine A522','Esteban Ocon','IXO / Salvat','Racing Cars - Salvat','Inicio de la nueva reglamentación aerodinámica.'],
         [2022,'Ferrari','Ferrari F1-75','Charles Leclerc','IXO / Salvat','Racing Cars - Salvat','El auto que cortó la racha de sequía de Ferrari.'],
         [2022,'Red Bull','Red Bull RB18','Max Verstappen','IXO / Salvat','Racing Cars - Salvat','El inicio de la era de dominación de Max Verstappen.'],
@@ -361,17 +405,17 @@ function seedData(PDO $pdo): void {
         [2023,'Mercedes Benz','Mercedes AMG W14E Performance (Australian GP)','Lewis Hamilton','IXO / Salvat','Racing Cars - Salvat','Decoración especial para el GP de Australia.'],
         [2023,'Red Bull','Red Bull RB19','Sergio Perez','IXO / Salvat','Racing Cars - Salvat','El auto que rompió el récord de victorias en un año.'],
         [2024,'Alpine','Alpine A524','Pierre Gasly','BBurago','BBurago F1','Evolución aerodinámica con enfoque en el flujo de aire.'],
-        [2024,'Alpine','Alpine A524','Estaban Ocon','BBurago','BBurago F1','Evolución aerodinámica con enfoque en el flujo de aire.'],
+        [2024,'Alpine','Alpine A524','Esteban Ocon','BBurago','BBurago F1','Evolución aerodinámica con enfoque en el flujo de aire.'],
         [2024,'Ferrari','Ferrari SF24','Carlos Sainz Jr.','BBurago','BBurago F1','El auto con el que Carlos Sainz ganó en Australia 2024.'],
         [2024,'Ferrari','Ferrari SF24 (Miami GP)','Carlos Sainz Jr.','BBurago','BBurago F1','Edición especial con detalles en azul (Azzurro La Plata).'],
         [2024,'Ferrari','Ferrari SF24 (Miami GP)','Charles Leclerc','BBurago','BBurago F1','Edición especial con detalles en azul (Azzurro La Plata).'],
-        [2024,'McLaren','McLaren MCL 36 (Miami GP)','Lando Norris','BBurago','BBurago F1','Decoración especial para el primer GP de Miami.'],
+        [2024,'McLaren','McLaren MCL38 (Miami GP)','Lando Norris','BBurago','BBurago F1','Decoración especial para el primer GP de Miami.'],
         [2024,'McLaren','McLaren MCL38 (Monaco GP)','Oscar Piastri','BBurago','BBurago F1','Decoración "Triple Corona" / Senna para el GP de Mónaco.'],
         [2024,'McLaren','McLaren MCL38 (Monaco GP)','Lando Norris','BBurago','BBurago F1','Decoración "Triple Corona" / Senna para el GP de Mónaco.'],
-        [2024,'Mercedes Benz','Mercedes AMG W15E Performance','George Russel','BBurago','BBurago F1','Evolución del concepto para volver a pelear podios.'],
+        [2024,'Mercedes Benz','Mercedes AMG W15E Performance','George Russell','BBurago','BBurago F1','Evolución del concepto para volver a pelear podios.'],
         [2024,'Red Bull','Red Bull RB20 (Silverstone GP)','Max Verstappen','BBurago','BBurago F1','Decoración especial de los fans para el GP de Gran Bretaña.'],
         [2025,'Alpine','Alpine A525','Franco Colapinto','BBurago','BBurago F1','El regreso de Argentina a la F1: Franco Colapinto.'],
-        [2025,'APX GP','APX (F1 movie)','Sonny Hayes (Brad Pit)','BBurago','McDonald\'s F1 Movie','El auto de ficción de la película "F1" de Brad Pitt.'],
+        [2025,'APX GP','APX (F1 movie)','Sonny Hayes (Brad Pitt)','BBurago','McDonald\'s F1 Movie','El auto de ficción de la película "F1" de Brad Pitt.'],
         [2025,'APX GP','McDonald\'s (F1 movie)','','BBurago','McDonald\'s F1 Movie','Edición especial promocional de la película de cine.'],
         [2025,'Ferrari','Ferrari SF25','Lewis Hamilton','BBurago','BBurago F1','El debut histórico de Lewis Hamilton en Ferrari.'],
         [2025,'Ferrari','Ferrari SF25 (Miami GP)','Lewis Hamilton','BBurago','BBurago F1','Versión de Hamilton con decoración especial para Miami.'],
@@ -472,6 +516,15 @@ function getCarBySlug(string $slug): ?array {
     $cars = $db->query("SELECT * FROM cars ORDER BY id ASC")->fetchAll();
     foreach ($cars as $car) {
         if (makeCarSlug($car) === $slug) {
+            return $car;
+        }
+    }
+    // Enlaces compartidos antes de corregir un nombre: el texto ya no coincide,
+    // pero el ID del final y el año del principio siguen identificando al auto.
+    if (preg_match('/^(\d{4})-.*-(\d+)$/', $slug, $m)) {
+        $car = getCarById((int)$m[2]);
+        if ($car && ((int)$car['year'] === (int)$m[1]
+            || substr(makeCarSlug($car), 4) === substr($slug, 4))) { // mismo auto con el año corregido
             return $car;
         }
     }
@@ -679,6 +732,7 @@ function handleMultiImageUpload(int $carId): void {
             $name = uniqueImageName($dir, $carId, (int)$i, $ext, $type);
             if (move_uploaded_file($tmp, $dir . $name)) {
                 $name = convertUploadToWebp($dir, $name);
+                createThumb('data/images/' . $name);
                 getDB()->prepare("INSERT INTO car_images (car_id, path, type, sort_order) VALUES (?,?,?,?)")
                     ->execute([$carId, 'data/images/' . $name, $type, nextPhotoOrder($carId, $type)]);
             }
@@ -693,6 +747,7 @@ function deleteCarImageByIndex(int $carId, int $imageId): void {
     if ($row) {
         $full = __DIR__ . '/' . $row['path'];
         if (file_exists($full)) unlink($full);
+        deleteThumb($row['path']);
         getDB()->prepare("DELETE FROM car_images WHERE id=? AND car_id=?")->execute([$imageId, $carId]);
         // Si también era la image_path vieja, limpiarla: si no, initDB la
         // volvería a vincular apuntando a un archivo que ya no existe.
@@ -706,6 +761,7 @@ function deleteAllCarImages(int $carId): void {
     foreach ($stmt->fetchAll() as $row) {
         $full = __DIR__ . '/' . $row['path'];
         if (file_exists($full)) unlink($full);
+        deleteThumb($row['path']);
     }
     getDB()->prepare("DELETE FROM car_images WHERE car_id=?")->execute([$carId]);
 }

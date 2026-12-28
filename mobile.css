@@ -1,0 +1,90 @@
+/* ═══════════════════════════════════════════════════════════════
+   CELULAR Y TABLET — se carga último y solo hasta 900px de ancho.
+   La computadora no usa nada de este archivo.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Encabezado en una fila, con el menú plegado ── */
+.header-inner {
+  flex-direction: row; flex-wrap: wrap; justify-content: space-between;
+  min-height: 0; padding: 10px 14px; gap: 0 12px;
+}
+.logo { min-width: 0; flex-shrink: 1; }
+.logo-title { font-size: 17px; letter-spacing: 1.5px; }
+.logo-sub { font-size: 11px; letter-spacing: 1px; }
+.nav-toggle, .filters-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 14px; flex-shrink: 0;
+  font-family: 'Formula1', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .5px;
+  color: var(--text); background: var(--red-glow);
+  border: 1px solid var(--red); border-radius: var(--radius); cursor: pointer;
+}
+#siteNav {
+  display: none; width: 100%; padding: 10px 6px 4px;
+  grid-template-columns: 1fr 1fr; gap: 6px;
+  max-height: calc(100vh - 90px); overflow-x: hidden; overflow-y: auto;
+}
+#siteNav.open { display: grid; }
+#siteNav a {
+  min-height: 46px; padding: 6px 10px; font-size: 14px !important; letter-spacing: 0;
+}
+#siteNav a:not(.active):not(.nav-logout) { border-color: var(--border2); background: var(--bg3); }
+#siteNav a::first-letter { font-size: 18px; }
+.car-breadcrumb a { font-size: 13px !important; padding: 8px 6px; }
+
+/* ── Filtros plegados ── */
+.filters { flex-direction: row; gap: 10px; padding: 12px; margin-bottom: 16px; }
+.filters input { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: 16px; padding: 8px 12px; }
+.filters select { display: none; flex: 1 1 100%; width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+.filters button[type=submit] { display: none; } /* cada lista filtra sola al elegir */
+.filters.open select { display: block; }
+.filters input[type=hidden] + .filters-toggle { flex: 1; }
+.filters .btn:not(.filters-toggle) { flex: 1 1 100%; justify-content: center; }
+
+/* ── Botones cómodos para el dedo ── */
+.btn, .btn-primary, .home-hero-cta, .home-latest-btn, .car-top-nav .btn {
+  min-height: 44px; font-size: 13px; letter-spacing: .5px; justify-content: center;
+}
+.btn-sm { min-height: 40px; font-size: 12px; }
+.view-toggle-btn, .btn-export, .sort-btn, .car-nav-btn, .car-nav-mid {
+  min-height: 44px; font-size: 12px; letter-spacing: .5px;
+}
+.sort-btn { display: inline-flex; align-items: center; }
+
+/* ── Textos que en celular quedaban ilegibles ── */
+.stat-label, .chart-title, thead th, .form-group label, footer, .footer-cafecito-text,
+.era-card-years, .era-stat-l, .era-thumb-more, .era-car-year, .era-car-model, .era-car-driver,
+.cover-badge, .home-hero-eyebrow, .home-stat-l, .home-section-title, .home-section-link,
+.mini-sort-label, .mini-pill-label, .mini-modal-side-label, .mini-modal-pill-label,
+.export-bar-label, .home-mosaic-year, .home-mosaic-cta, .home-latest-badge, .home-about-tag,
+.car-breadcrumb, .car-breadcrumb a, .car-breadcrumb a::first-letter, .car-breadcrumb span,
+.car-gal-counter, .car-gal-type, .car-pill-label, .car-detail-note-label, .car-bottom-dir,
+.coll-card-detail-link, .car-champion-trophy, .car-team-champion-trophy, .car-perf-champ-label,
+.car-perf-status, .car-perf-edit-btn, .stats-section-title, .record-label, .donut-sub,
+.vbar-val, .bar-rank, .champion-year, .about-stat-label {
+  font-size: 12px; letter-spacing: .5px;
+}
+
+main .s2-kpi-l, main .s2-section-title, main .s2-rec-label, main .s2-bar-rank, main .s2-bar-val,
+main .s2-section-badge, main .s2-champ-year { font-size: 12px; letter-spacing: .5px; }
+main .s2-dec-label { font-size: 9px; letter-spacing: 0; } /* nueve décadas en una fila: no entra más grande */
+main .s2-decades { gap: 2px; }
+main .s2-dec-col { min-width: 0; }
+
+/* El título en una sola frase, sin partirse en columnas */
+.page-title { display: block; line-height: 1.4; margin-bottom: 16px; }
+.collection-topbar .result-count { margin-bottom: 0; }
+
+@media (max-width: 600px) {
+  main .s2-card { padding: 18px 12px; }
+  main .s2-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* ── Tarjetas en dos columnas ── */
+  .coll-cards-grid, .mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .coll-card-img, .mini-card-img { height: 120px; }
+  .coll-card-body, .mini-card-body { padding: 10px; }
+  .coll-card-team, .mini-card-team { font-size: 15px; }
+  .coll-card-model, .coll-card-driver { font-size: 14px; }
+  .coll-card-note { display: none; }
+  .mini-pill-label { display: none; }
+  .mini-card-pill { min-width: 0; }
+}

@@ -23,6 +23,7 @@ $mosaicPoolJson = [];
 foreach ($mosaicPool as $i => $m) {
     $mosaicPoolJson[] = [
         'thumb'  => $m['thumb'],
+        'small'  => thumbPath($m['thumb']),
         'year'   => $m['year'],
         'team'   => $m['team'],
         'model'  => $m['model'],
@@ -91,8 +92,8 @@ foreach ($mosaicPool as $i => $m) {
       <div class="home-about-title">SOBRE ESTA COLECCIÓN</div>
       <p class="home-about-desc">
         Una pasión que arrancó hace años y no para de crecer. Cada auto a escala
-        representa una era, un piloto, una historia de la Fórmula 1 o algunas otras categorias que conectan con la categoria. Desde los
-        clásicos de los <?= $stats['years']['mn'] ?>s hasta los monoplazas más modernos,
+        representa una era, un piloto, una historia de la Fórmula 1 o algunas otras categorías que conectan con la categoría. Desde los
+        clásicos de <?= $stats['years']['mn'] ?> hasta los monoplazas más modernos,
         esta colección es un recorrido visual por la historia del deporte motor más
         fascinante del mundo.
       </p>
@@ -116,7 +117,7 @@ foreach ($mosaicPool as $i => $m) {
   <div class="home-mosaic <?= count($mosaicVisible) === 12 ? 'mosaic-12' : '' ?>" id="homeMosaic">
     <?php foreach ($mosaicVisible as $i => $m): ?>
     <a href="?page=car&slug=<?= $mosaicVisibleSlugs[$i] ?>" class="home-mosaic-item">
-      <img src="<?= htmlspecialchars($m['thumb']) ?>" loading="lazy" decoding="async" alt="<?= htmlspecialchars($m['model']) ?>">
+      <img src="<?= htmlspecialchars($m['thumb']) ?>" srcset="<?= htmlspecialchars(thumbPath($m['thumb'])) ?> 480w, <?= htmlspecialchars($m['thumb']) ?> 1600w" sizes="(max-width: 700px) 50vw, 33vw" loading="lazy" decoding="async" alt="<?= htmlspecialchars($m['model']) ?>">
       <div class="home-mosaic-overlay">
         <span class="home-mosaic-year"><?= $m['year'] ?></span>
         <span class="home-mosaic-team"><?= htmlspecialchars($m['team']) ?></span>

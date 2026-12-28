@@ -8,6 +8,28 @@ if (searchInput) {
   });
 }
 
+// ── Celular: menú y filtros plegables ────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const navToggle = document.getElementById('navToggle');
+  const siteNav   = document.getElementById('siteNav');
+  if (navToggle && siteNav) {
+    const setNav = open => {
+      siteNav.classList.toggle('open', open);
+      navToggle.setAttribute('aria-expanded', open);
+      navToggle.textContent = open ? '✕ Cerrar' : '☰ Menú';
+    };
+    navToggle.addEventListener('click', () => setNav(!siteNav.classList.contains('open')));
+    document.addEventListener('click', e => { if (!e.target.closest('header')) setNav(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setNav(false); });
+  }
+
+  document.querySelectorAll('.filters-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.setAttribute('aria-expanded', btn.form.classList.toggle('open'));
+    });
+  });
+});
+
 // ── Animate stat bars ────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.bar-fill').forEach(el => {
