@@ -11,15 +11,13 @@ $topYear   = $db->query("SELECT year,   COUNT(*) as cnt FROM cars GROUP BY year 
 $champCnt  = (int)$db->query("SELECT COUNT(*) FROM cars WHERE is_champion=1")->fetchColumn();
 
 // ── Miniaturas ─────────────────────────────────────────────
-// scale_img = imagen con sort_order=1 en car_images
-// real_img  = imagen con sort_order=0 en car_images
-$withScale = (int)$db->query("SELECT COUNT(DISTINCT car_id) FROM car_images WHERE sort_order = 1")->fetchColumn();
-$withReal  = (int)$db->query("SELECT COUNT(DISTINCT car_id) FROM car_images WHERE sort_order = 0")->fetchColumn();
+$withScale = (int)$db->query("SELECT COUNT(DISTINCT car_id) FROM car_images WHERE type = 'mini'")->fetchColumn();
+$withReal  = (int)$db->query("SELECT COUNT(DISTINCT car_id) FROM car_images WHERE type = 'auto'")->fetchColumn();
 $withBoth  = (int)$db->query("
     SELECT COUNT(*) FROM (
-        SELECT car_id FROM car_images WHERE sort_order = 0
+        SELECT car_id FROM car_images WHERE type = 'auto'
         INTERSECT
-        SELECT car_id FROM car_images WHERE sort_order = 1
+        SELECT car_id FROM car_images WHERE type = 'mini'
     ) t
 ")->fetchColumn();
 $total     = (int)$s['total'];

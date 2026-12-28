@@ -17,62 +17,36 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// ── Multi-image upload preview ───────────────────
-function previewImages(input) {
-  const preview = document.getElementById('uploadPreview');
-  if (!preview) return;
+// ── Subida de fotos: una zona por tipo (auto real / miniatura) ──
+function previewImages(input, preview) {
   preview.innerHTML = '';
-  preview.style.display = 'none';
-  if (!input.files || !input.files.length) return;
-
-  preview.style.display = 'flex';
-  preview.style.flexWrap = 'wrap';
-  preview.style.gap = '10px';
-  preview.style.marginTop = '12px';
-  preview.style.justifyContent = 'center';
-
+  preview.classList.toggle('has-files', input.files.length > 0);
   Array.from(input.files).slice(0, 5).forEach(file => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:relative;width:100px;height:70px;border-radius:6px;overflow:hidden;border:1px solid var(--border2)';
-      const img = document.createElement('img');
-      img.src = e.target.result;
-      img.style.cssText = 'width:100%;height:100%;object-fit:cover';
-      wrap.appendChild(img);
-      preview.appendChild(wrap);
-    };
-    reader.readAsDataURL(file);
+    const img = document.createElement('img');
+    img.alt = file.name;
+    img.src = URL.createObjectURL(file);
+    img.onload = () => URL.revokeObjectURL(img.src);
+    preview.appendChild(img);
   });
 }
 
-// Legacy single image preview (add.php)
-function previewImage(input) {
-  const preview = document.getElementById('uploadPreview');
-  const img     = document.getElementById('previewImg');
-  if (!preview || !img) return;
-  if (input.files && input.files[0]) {
-    const reader = new FileReader();
-    reader.onload = e => { img.src = e.target.result; preview.style.display = 'block'; };
-    reader.readAsDataURL(input.files[0]);
-  }
-}
-
-// ── Drag & drop ──────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  const zone = document.getElementById('uploadZone');
-  if (!zone) return;
-  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-  zone.addEventListener('drop', e => {
-    e.preventDefault();
-    zone.classList.remove('dragover');
-    const fi = document.getElementById('fileInput');
-    if (e.dataTransfer.files.length && fi) {
-      fi.files = e.dataTransfer.files;
-      if (fi.multiple) previewImages(fi);
-      else             previewImage(fi);
-    }
+  document.querySelectorAll('.upload-zone').forEach(zone => {
+    const input   = zone.querySelector('input[type=file]');
+    const preview = zone.querySelector('.upload-preview');
+    if (!input || !preview) return;
+
+    input.addEventListener('change', () => previewImages(input, preview));
+    zone.addEventListener('click', e => { if (e.target !== input) input.click(); });
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('dragover');
+      if (!e.dataTransfer.files.length) return;
+      input.files = e.dataTransfer.files;
+      previewImages(input, preview);
+    });
   });
 });
 

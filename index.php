@@ -97,7 +97,7 @@ if ($page === 'car' && isset($_GET['slug'])) {
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
 <link rel="stylesheet" href="enhancements.css">
 </head>
 <body class="<?= $isFangio ? 'theme-fangio' : '' ?>">
@@ -181,7 +181,7 @@ switch($page) {
   <?php endif; ?>
 </footer>
 
-<script src="app.js"></script>
+<script src="app.js?v=<?= filemtime(__DIR__ . '/app.js') ?>"></script>
 <script>
 // ── Datos para el buscador rápido (Ctrl+K) ────────────────────
 // Liviano a propósito: solo lo esencial para buscar y armar el link.

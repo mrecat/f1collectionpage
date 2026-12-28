@@ -63,6 +63,7 @@ $backCrumb   = $isFangioCar ? 'Museo Fangio' : 'Colección';
         <img id="galleryMainImg"
              src="<?= htmlspecialchars($images[0]['path']) ?>"
              alt="<?= htmlspecialchars($car['model']) ?>">
+        <div class="car-gal-type" id="galType"><?= PHOTO_TYPES[$images[0]['type']]['icon'] ?> <?= PHOTO_TYPES[$images[0]['type']]['label'] ?></div>
         <?php if (count($images) > 1): ?>
           <button class="car-gal-arrow car-gal-prev" onclick="galShift(-1)">&#8249;</button>
           <button class="car-gal-arrow car-gal-next" onclick="galShift(1)">&#8250;</button>
@@ -74,6 +75,7 @@ $backCrumb   = $isFangioCar ? 'Museo Fangio' : 'Colección';
         <?php foreach ($images as $i => $img): ?>
           <div class="car-gal-thumb <?= $i===0?'active':'' ?>"
                onclick="galTo(<?= $i ?>)"
+               title="<?= PHOTO_TYPES[$img['type']]['label'] ?>"
                style="background-image:url('<?= htmlspecialchars($img['path']) ?>')">
           </div>
         <?php endforeach; ?>
@@ -209,6 +211,7 @@ $backCrumb   = $isFangioCar ? 'Museo Fangio' : 'Colección';
 
 <script>
 var _imgs = <?= json_encode(array_map(fn($i) => $i['path'], $images)) ?>;
+var _imgTypes = <?= json_encode(array_map(fn($i) => PHOTO_TYPES[$i['type']]['icon'] . ' ' . PHOTO_TYPES[$i['type']]['label'], $images), JSON_UNESCAPED_UNICODE) ?>;
 var _curr = 0;
 var _galAnimating = false;
 
@@ -217,6 +220,7 @@ var _galAnimating = false;
 _imgs.forEach(function(src) { var p = new Image(); p.src = src; });
 
 function updateGalUI(n) {
+  document.getElementById('galType').textContent = _imgTypes[n];
   document.getElementById('galCurr') && (document.getElementById('galCurr').textContent = n + 1);
   var thumbs = document.querySelectorAll('.car-gal-thumb');
   thumbs.forEach(function(t, i) { t.classList.toggle('active', i === n); });

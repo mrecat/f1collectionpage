@@ -75,14 +75,8 @@ $collections = getDistinct('collection', $category);
       </div>
 
       <div class="form-group full">
-        <label>FOTOS DEL AUTO (hasta 5, podés seleccionar varias)</label>
-        <div class="upload-zone" id="uploadZone">
-          <input type="file" name="car_images[]" id="fileInput" accept="image/*" multiple onchange="previewImages(this)">
-          <div class="upload-zone-icon">📷</div>
-          <div class="upload-zone-text">Hacé clic o arrastrá imágenes</div>
-          <div class="upload-zone-sub">JPG, PNG, WebP · máx. 5 MB por foto</div>
-          <div class="upload-preview" id="uploadPreview"></div>
-        </div>
+        <label>FOTOS (hasta <?= MAX_CAR_PHOTOS ?> en total, máx. 5 MB cada una)</label>
+        <?php include __DIR__ . '/_photo_upload.php'; ?>
       </div>
 
     </div>
@@ -93,27 +87,3 @@ $collections = getDistinct('collection', $category);
     </div>
   </form>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  var zone = document.getElementById('uploadZone');
-  if (!zone) return;
-  zone.addEventListener('click', function(e) {
-    if (e.target === document.getElementById('fileInput')) return;
-    e.preventDefault();
-    e.stopPropagation();
-    document.getElementById('fileInput').click();
-  });
-  zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('dragover'); });
-  zone.addEventListener('dragleave', function() { zone.classList.remove('dragover'); });
-  zone.addEventListener('drop', function(e) {
-    e.preventDefault();
-    zone.classList.remove('dragover');
-    var fi = document.getElementById('fileInput');
-    if (e.dataTransfer.files.length && fi) {
-      fi.files = e.dataTransfer.files;
-      previewImages(fi);
-    }
-  });
-});
-</script>

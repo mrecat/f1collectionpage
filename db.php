@@ -1,6 +1,20 @@
 <?php
 define('DB_PATH', __DIR__ . '/data/collection.db');
 
+// Tipos de foto. Cada fila de car_images dice qué muestra (columna type);
+// sort_order solo ordena las fotos de un mismo tipo.
+const PHOTO_TYPES = [
+    'auto' => ['icon' => '🏎️', 'label' => 'AUTO REAL'],
+    'mini' => ['icon' => '🔬', 'label' => 'MINIATURA'],
+];
+const MAX_CAR_PHOTOS = 5;
+
+// Primero las del auto real y después las miniaturas. La primera es la portada.
+const PHOTO_ORDER = "CASE type WHEN 'auto' THEN 0 ELSE 1 END, sort_order ASC, id ASC";
+
+// Subconsulta con la portada de cada auto, para consultas sobre "cars c".
+const COVER_SQL = '(SELECT path FROM car_images WHERE car_id = c.id ORDER BY ' . PHOTO_ORDER . ' LIMIT 1)';
+
 function getDB(): PDO {
     static $pdo = null;
     if ($pdo === null) {
@@ -66,12 +80,15 @@ function initDB(PDO $pdo): void {
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
             car_id     INTEGER NOT NULL,
             path       TEXT NOT NULL,
+            type       TEXT NOT NULL DEFAULT 'auto',
             label      TEXT DEFAULT '',
             sort_order INTEGER DEFAULT 0,
             created_at TEXT DEFAULT (datetime('now')),
             FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
         )
     ");
+
+    migratePhotoTypes($pdo);
 
     // Fotos convertidas a WebP: si esta base todavía apunta a .png/.jpg que ya
     // no están en disco pero existe el .webp equivalente, corrige la ruta.
@@ -83,7 +100,7 @@ function initDB(PDO $pdo): void {
         $chk = $pdo->prepare("SELECT COUNT(*) FROM car_images WHERE car_id=? AND path=?");
         $chk->execute([$row['id'], $row['image_path']]);
         if ((int)$chk->fetchColumn() === 0) {
-            $pdo->prepare("INSERT INTO car_images (car_id, path, sort_order) VALUES (?,?,0)")
+            $pdo->prepare("INSERT INTO car_images (car_id, path, type, sort_order) VALUES (?,?,'auto',0)")
                 ->execute([$row['id'], $row['image_path']]);
         }
     }
@@ -99,6 +116,24 @@ function initDB(PDO $pdo): void {
     $count = $pdo->query("SELECT COUNT(*) FROM cars")->fetchColumn();
     if ($count == 0) {
         seedData($pdo);
+    }
+}
+
+// Agrega el tipo de foto a las bases que no lo tienen. Antes el tipo se deducía
+// del orden (0 = auto real, 1 = miniatura), así que se completa con esa regla,
+// una sola vez: a partir de ahí manda la columna type.
+function migratePhotoTypes(PDO $pdo): void {
+    $cols = array_column($pdo->query("PRAGMA table_info(car_images)")->fetchAll(), 'name');
+    if (in_array('type', $cols, true)) return;
+    $pdo->beginTransaction();
+    try {
+        $pdo->exec("ALTER TABLE car_images ADD COLUMN type TEXT NOT NULL DEFAULT 'auto'");
+        $pdo->exec("UPDATE car_images SET type = 'mini' WHERE sort_order = 1");
+        $pdo->commit();
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        // Si otra visita la agregó al mismo tiempo, ya está hecho
+        if (strpos($e->getMessage(), 'duplicate column') === false) throw $e;
     }
 }
 
@@ -558,20 +593,21 @@ function validatedImageExtension(string $tmp, int $size): ?string {
     return $byType[$info[2]] ?? null;
 }
 
-// Arma un nombre de archivo libre. El formato car_<id>_<timestamp>[_<n>] es
-// el que espera repair.php para reconstruir los vínculos, así que se mantiene.
+// Arma un nombre de archivo libre. El formato car_<id>_<timestamp>[_<n>][_<tipo>]
+// es el que espera repair.php para reconstruir los vínculos, así que se mantiene.
 // El número avanza si el nombre ya está ocupado, que es lo que pasaba cuando
 // dos subidas del mismo auto caían en el mismo segundo: la segunda foto
 // sobrescribía a la primera.
-function uniqueImageName(string $dir, int $carId, int $seq, string $ext): string {
-    $ts = time();
+function uniqueImageName(string $dir, int $carId, int $seq, string $ext, string $type = ''): string {
+    $ts     = time();
+    $suffix = $type !== '' ? '_' . $type : '';
     for ($n = $seq; $n < $seq + 500; $n++) {
-        $stem = 'car_' . $carId . '_' . $ts . '_' . $n;
+        $stem = 'car_' . $carId . '_' . $ts . '_' . $n . $suffix;
         if (!file_exists($dir . $stem . '.' . $ext) && !file_exists($dir . $stem . '.webp')) {
             return $stem . '.' . $ext;
         }
     }
-    return 'car_' . $carId . '_' . $ts . '_' . random_int(100000, 999999) . '.' . $ext;
+    return 'car_' . $carId . '_' . $ts . '_' . random_int(100000, 999999) . $suffix . '.' . $ext;
 }
 
 function handleImageUpload(int $carId): ?string {
@@ -605,35 +641,47 @@ function deleteCarImage(int $id): void {
 // ─── Multi-imagen ─────────────────────────────────────────────────────────────
 
 function getCarImages(int $carId): array {
-    $stmt = getDB()->prepare("SELECT * FROM car_images WHERE car_id=? ORDER BY sort_order ASC, id ASC");
+    $stmt = getDB()->prepare("SELECT * FROM car_images WHERE car_id=? ORDER BY " . PHOTO_ORDER);
     $stmt->execute([$carId]);
     return $stmt->fetchAll();
 }
 
 function getFirstImage(int $carId): ?string {
-    $stmt = getDB()->prepare("SELECT path FROM car_images WHERE car_id=? ORDER BY sort_order ASC, id ASC LIMIT 1");
+    $stmt = getDB()->prepare("SELECT path FROM car_images WHERE car_id=? ORDER BY " . PHOTO_ORDER . " LIMIT 1");
     $stmt->execute([$carId]);
     $row = $stmt->fetch();
     return $row ? $row['path'] : null;
 }
 
+// Lugar libre al final de las fotos de un tipo.
+function nextPhotoOrder(int $carId, string $type): int {
+    $stmt = getDB()->prepare("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM car_images WHERE car_id=? AND type=?");
+    $stmt->execute([$carId, $type]);
+    return (int)$stmt->fetchColumn();
+}
+
+// Guarda las fotos del formulario. Cada tipo llega en su propio campo:
+// photos_auto[] y photos_mini[].
 function handleMultiImageUpload(int $carId): void {
-    if (empty($_FILES['car_images']['tmp_name'][0])) return;
-    $files = $_FILES['car_images'];
-    $dir   = __DIR__ . '/data/images/';
+    $dir = __DIR__ . '/data/images/';
     if (!is_dir($dir)) mkdir($dir, 0755, true);
 
-    foreach ($files['tmp_name'] as $i => $tmp) {
-        if (!$tmp || $files['error'][$i] !== UPLOAD_ERR_OK) continue;
-        $ext = validatedImageExtension($tmp, (int)$files['size'][$i]);
-        if ($ext === null)                                  continue;
-        $cnt = (int)getDB()->query("SELECT COUNT(*) FROM car_images WHERE car_id=$carId")->fetchColumn();
-        if ($cnt >= 5) break;
-        $name = uniqueImageName($dir, $carId, (int)$i, $ext);
-        if (move_uploaded_file($tmp, $dir . $name)) {
-            $name = convertUploadToWebp($dir, $name);
-            getDB()->prepare("INSERT INTO car_images (car_id, path, sort_order) VALUES (?,?,?)")
-                ->execute([$carId, 'data/images/' . $name, $cnt]);
+    foreach (array_keys(PHOTO_TYPES) as $type) {
+        $files = $_FILES['photos_' . $type] ?? null;
+        if (!$files || !is_array($files['tmp_name'])) continue;
+
+        foreach ($files['tmp_name'] as $i => $tmp) {
+            if (!$tmp || $files['error'][$i] !== UPLOAD_ERR_OK) continue;
+            $ext = validatedImageExtension($tmp, (int)$files['size'][$i]);
+            if ($ext === null)                                  continue;
+            $cnt = (int)getDB()->query("SELECT COUNT(*) FROM car_images WHERE car_id=$carId")->fetchColumn();
+            if ($cnt >= MAX_CAR_PHOTOS) return;
+            $name = uniqueImageName($dir, $carId, (int)$i, $ext, $type);
+            if (move_uploaded_file($tmp, $dir . $name)) {
+                $name = convertUploadToWebp($dir, $name);
+                getDB()->prepare("INSERT INTO car_images (car_id, path, type, sort_order) VALUES (?,?,?,?)")
+                    ->execute([$carId, 'data/images/' . $name, $type, nextPhotoOrder($carId, $type)]);
+            }
         }
     }
 }
@@ -646,6 +694,9 @@ function deleteCarImageByIndex(int $carId, int $imageId): void {
         $full = __DIR__ . '/' . $row['path'];
         if (file_exists($full)) unlink($full);
         getDB()->prepare("DELETE FROM car_images WHERE id=? AND car_id=?")->execute([$imageId, $carId]);
+        // Si también era la image_path vieja, limpiarla: si no, initDB la
+        // volvería a vincular apuntando a un archivo que ya no existe.
+        getDB()->prepare("UPDATE cars SET image_path=NULL WHERE id=? AND image_path=?")->execute([$carId, $row['path']]);
     }
 }
 
@@ -665,8 +716,7 @@ function getTimelineData(string $category = 'f1'): array {
     $cat  = catFilter($category);
     $stmt = getDB()->prepare("
         SELECT c.year, c.team, c.model, c.driver, c.id,
-               (SELECT path FROM car_images ci WHERE ci.car_id = c.id
-                ORDER BY ci.sort_order ASC, ci.id ASC LIMIT 1) as thumb
+               " . COVER_SQL . " as thumb
         FROM cars c
         WHERE c.category = ?
         ORDER BY c.year ASC, c.team ASC
@@ -680,11 +730,22 @@ function getTimelineData(string $category = 'f1'): array {
     return $byYear;
 }
 
+// Deja la foto elegida como principal entre las de su mismo tipo.
 function setCoverImage(int $carId, int $imageId): void {
-    $db = getDB();
-    // Poner todas en sort_order = 1, luego la elegida en 0
-    $db->prepare("UPDATE car_images SET sort_order = 1 WHERE car_id = ?")->execute([$carId]);
-    $db->prepare("UPDATE car_images SET sort_order = 0 WHERE id = ? AND car_id = ?")->execute([$imageId, $carId]);
+    $db   = getDB();
+    $stmt = $db->prepare("SELECT type FROM car_images WHERE id=? AND car_id=?");
+    $stmt->execute([$imageId, $carId]);
+    $type = $stmt->fetchColumn();
+    if ($type === false) return;
+    $db->prepare("UPDATE car_images SET sort_order = sort_order + 1 WHERE car_id=? AND type=?")->execute([$carId, $type]);
+    $db->prepare("UPDATE car_images SET sort_order = 0 WHERE id=?")->execute([$imageId]);
+}
+
+// Cambia qué muestra una foto (auto real o miniatura). Queda última en su nuevo tipo.
+function setImageType(int $carId, int $imageId, string $type): void {
+    if (!isset(PHOTO_TYPES[$type])) return;
+    getDB()->prepare("UPDATE car_images SET type=?, sort_order=? WHERE id=? AND car_id=? AND type != ?")
+        ->execute([$type, nextPhotoOrder($carId, $type), $imageId, $carId, $type]);
 }
 
 // ─── Home page data ───────────────────────────────────────────────────────────
@@ -709,8 +770,7 @@ function getHomeData(string $category = 'f1'): array {
     $hero = $db->query("
         SELECT c.id, c.year, c.team, c.model, c.driver, c.note,
                COUNT(ci.id) as img_count,
-               (SELECT path FROM car_images ci2 WHERE ci2.car_id = c.id
-                ORDER BY ci2.sort_order ASC, ci2.id ASC LIMIT 1) as thumb
+               " . COVER_SQL . " as thumb
         FROM cars c
         JOIN car_images ci ON ci.car_id = c.id
         WHERE c.category = '$cat'
@@ -724,8 +784,7 @@ function getHomeData(string $category = 'f1'): array {
     // para que el home vaya rotando fotos del mosaico con el tiempo.
     $mosaic = $db->query("
         SELECT c.id, c.year, c.team, c.model, c.driver,
-               (SELECT path FROM car_images ci WHERE ci.car_id = c.id
-                ORDER BY ci.sort_order ASC, ci.id ASC LIMIT 1) as thumb
+               " . COVER_SQL . " as thumb
         FROM cars c
         WHERE EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id = c.id) AND c.category = '$cat'
         ORDER BY RANDOM()
@@ -735,8 +794,7 @@ function getHomeData(string $category = 'f1'): array {
     // Últimos 3 autos agregados (mayor id con imagen)
     $recents = $db->query("
         SELECT c.id, c.year, c.team, c.model, c.driver, c.maker, c.note, c.created_at,
-               (SELECT path FROM car_images ci2 WHERE ci2.car_id = c.id
-                ORDER BY ci2.sort_order ASC, ci2.id ASC LIMIT 1) as thumb
+               " . COVER_SQL . " as thumb
         FROM cars c
         WHERE EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id = c.id) AND c.category = '$cat'
         ORDER BY c.id DESC
@@ -748,19 +806,19 @@ function getHomeData(string $category = 'f1'): array {
     return compact('stats', 'hero', 'mosaic', 'latest', 'recents');
 }
 
-// ─── Miniaturas (segunda foto = modelo a escala) ──────────────────────────────
+// ─── Miniaturas (autos con al menos una foto de tipo 'mini') ─────────────────
 
 function getMiniaturas(array $filters = [], string $category = 'f1'): array {
-    $db  = getDB();
+    $db    = getDB();
+    $photo = fn(string $type) => "(SELECT path FROM car_images WHERE car_id = c.id AND type = '$type'
+                ORDER BY sort_order ASC, id ASC LIMIT 1)";
     $sql = "
         SELECT c.id, c.year, c.team, c.model, c.driver, c.maker, c.collection,
-               ci.path as scale_img,
-               (SELECT path FROM car_images ci2
-                WHERE ci2.car_id = c.id
-                ORDER BY ci2.sort_order ASC, ci2.id ASC LIMIT 1) as real_img
+               {$photo('mini')} as scale_img,
+               {$photo('auto')} as real_img
         FROM cars c
-        JOIN car_images ci ON ci.car_id = c.id
-        WHERE ci.sort_order = 1 AND c.category = ?
+        WHERE EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id = c.id AND ci.type = 'mini')
+          AND c.category = ?
     ";
     $params = [catFilter($category)];
 

@@ -44,6 +44,13 @@ switch ($action) {
         header("Location: {$base}/index.php?page=edit&id={$car_id}&msg=cover_set");
         exit;
 
+    case 'set_image_type':
+        if ($car_id && $image_id) {
+            setImageType($car_id, $image_id, (string)($_POST['type'] ?? ''));
+        }
+        header("Location: {$base}/index.php?page=edit&id={$car_id}&msg=type_set");
+        exit;
+
     case 'save_performance':
         $perf  = trim($_POST['performance'] ?? '');
         $champ = isset($_POST['is_champion']) ? (int)$_POST['is_champion'] : 0;

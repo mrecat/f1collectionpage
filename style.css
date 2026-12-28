@@ -271,8 +271,18 @@ tbody td { padding: 14px 18px; vertical-align: middle; }
 .upload-zone-icon { font-size: 40px; margin-bottom: 10px; }
 .upload-zone-text { font-size: 17px; color: var(--text2); }
 .upload-zone-sub { font-size: 14px; color: var(--muted); margin-top: 6px; }
-.upload-preview { margin-top: 16px; display: none; }
-.upload-preview img { max-width: 100%; max-height: 200px; border-radius: var(--radius); border: 1px solid var(--border2); object-fit: contain; }
+.upload-preview { margin-top: 12px; display: none; }
+.upload-preview.has-files { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.upload-preview img { width: 100px; height: 70px; border-radius: 6px; border: 1px solid var(--border2); object-fit: cover; }
+.photo-upload-grid, .photo-types { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.photo-types { margin-bottom: 20px; }
+.photo-upload-grid label { display: block; margin-bottom: 8px; }
+.photo-type-title { font-family: 'Formula1', sans-serif; font-size: 12px; letter-spacing: 2px; color: var(--text2); margin-bottom: 14px; }
+.photo-type-empty { color: var(--muted); font-size: 15px; }
+.photo-types .gallery-edit-item { width: 190px; }
+.gallery-edit-item form { margin-top: 6px; }
+.gallery-edit-item .btn { width: 100%; justify-content: center; }
+@media (max-width: 700px) { .photo-upload-grid, .photo-types { grid-template-columns: 1fr; } }
 
 /* ── Stats ───────────────────────────────── */
 .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; margin-bottom: 36px; }
@@ -1815,6 +1825,18 @@ nav a.nav-logout:hover { background: rgba(255,201,6,.2); }
   background: rgba(0,0,0,.5);
   padding: 3px 9px;
   border-radius: 10px;
+}
+.car-gal-type {
+  position: absolute;
+  top: 12px; left: 12px;
+  font-family: 'Formula1', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #fff;
+  background: rgba(0,0,0,.65);
+  padding: 6px 11px;
+  border-radius: 10px;
+  z-index: 2;
 }
 .car-gallery-thumbs {
   display: flex;

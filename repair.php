@@ -5,7 +5,9 @@
  * Se usa UNA VEZ para recuperar los vínculos que la vieja limpieza automática
  * (cleanOrphanImages) borró cuando el sitio corrió con la carpeta de imágenes
  * vacía. Los archivos siguen su nombre original car_<id>_<timestamp>.<ext>,
- * así que se puede reconstruir el registro a partir de eso.
+ * así que se puede reconstruir el registro a partir de eso. Las fotos nuevas
+ * llevan además el tipo (_auto o _mini); en las viejas se asume que la primera
+ * es el auto real y la segunda la miniatura.
  *
  * Es seguro correrlo más de una vez: no duplica filas si ya existen.
  * Requiere sesión de admin.
@@ -35,7 +37,8 @@ foreach ($files as $file) {
     if (!is_file($full)) continue;
 
     // Espera nombres tipo: car_123_1774664087.webp o car_123_1774664087_0.webp
-    if (!preg_match('/^car_(\d+)_(\d+)(?:_\d+)?\.\w+$/i', $file, $m)) {
+    // o car_123_1774664087_0_mini.webp
+    if (!preg_match('/^car_(\d+)_(\d+)(?:_\d+)?(?:_(auto|mini))?\.\w+$/i', $file, $m)) {
         $skippedNoMatch++;
         $results[] = "⚠️ Nombre no reconocido, se ignora: $file";
         continue;
@@ -62,16 +65,18 @@ foreach ($files as $file) {
         continue;
     }
 
-    // Sort order: cuántas fotos ya tiene ese auto (para no pisar una portada ya fijada)
-    $cnt = $db->prepare("SELECT COUNT(*) FROM car_images WHERE car_id = ?");
-    $cnt->execute([$carId]);
-    $sortOrder = (int)$cnt->fetchColumn();
+    $type = strtolower($m[3] ?? '');
+    if ($type === '') {
+        $has = $db->prepare("SELECT DISTINCT type FROM car_images WHERE car_id = ?");
+        $has->execute([$carId]);
+        $type = $has->fetchAll(PDO::FETCH_COLUMN) === ['auto'] ? 'mini' : 'auto';
+    }
 
-    $db->prepare("INSERT INTO car_images (car_id, path, sort_order, created_at) VALUES (?, ?, ?, datetime(?, 'unixepoch'))")
-       ->execute([$carId, $relPath, $sortOrder, $timestamp]);
+    $db->prepare("INSERT INTO car_images (car_id, path, type, sort_order, created_at) VALUES (?, ?, ?, ?, datetime(?, 'unixepoch'))")
+       ->execute([$carId, $relPath, $type, nextPhotoOrder($carId, $type), $timestamp]);
 
     $added++;
-    $results[] = "✅ Auto #$carId — vinculada: $file";
+    $results[] = "✅ Auto #$carId — vinculada como " . PHOTO_TYPES[$type]['label'] . ": $file";
 }
 ?>
 <!DOCTYPE html>

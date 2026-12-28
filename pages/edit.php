@@ -45,7 +45,6 @@ $teams       = getDistinct('team', $isFangio ? 'fangio' : 'f1');
 $makers      = getDistinct('maker', $isFangio ? 'fangio' : 'f1');
 $collections = getDistinct('collection', $isFangio ? 'fangio' : 'f1');
 $images      = getCarImages($id);
-$coverId     = !empty($images) ? $images[0]['id'] : 0;
 
 $fv = fn(string $key) => htmlspecialchars($car[$key] ?? '');
 ?>
@@ -57,53 +56,67 @@ $fv = fn(string $key) => htmlspecialchars($car[$key] ?? '');
 <?php elseif ($msg === 'img_deleted'): ?>
   <div class="alert alert-success">🗑️ Imagen eliminada.</div>
 <?php elseif ($msg === 'cover_set'): ?>
-  <div class="alert alert-success">⭐ Foto de portada actualizada.</div>
+  <div class="alert alert-success">⭐ Foto principal actualizada.</div>
+<?php elseif ($msg === 'type_set'): ?>
+  <div class="alert alert-success">🔁 Tipo de foto actualizado.</div>
 <?php elseif ($msg === 'error'): ?>
   <div class="alert alert-error">❌ Completá al menos Año, Escudería y Modelo.</div>
 <?php endif; ?>
 
-<!-- ══ GALERÍA DE FOTOS ACTUALES ══════════════════ -->
+<!-- ══ FOTOS ACTUALES, POR TIPO ══════════════════ -->
 <?php if (!empty($images)): ?>
-<div class="form-card" style="margin-bottom:20px;">
-  <div style="font-family:'Formula1',sans-serif;font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:16px;">
-    📷 FOTOS ACTUALES — <span style="color:var(--gold)">⭐ = PORTADA</span>
-  </div>
-  <div class="gallery-edit">
-    <?php foreach ($images as $idx => $img):
-      $isCover = ($img['id'] === $coverId);
-    ?>
-    <div class="gallery-edit-item" style="<?= $isCover ? 'border-color:var(--gold);box-shadow:0 0 10px rgba(255,201,6,.3)' : '' ?>">
-      <div style="position:relative;">
-        <img src="<?= htmlspecialchars($img['path']) ?>" alt="Foto <?= $idx+1 ?>">
-        <?php if ($isCover): ?>
-          <span style="position:absolute;top:4px;right:4px;font-size:16px;filter:drop-shadow(0 1px 2px #000)">⭐</span>
+<div class="form-card photo-types">
+  <?php foreach (PHOTO_TYPES as $type => $info):
+    $ofType    = array_values(array_filter($images, fn($img) => $img['type'] === $type));
+    $otherType = $type === 'auto' ? 'mini' : 'auto';
+  ?>
+  <section>
+    <h2 class="photo-type-title"><?= $info['icon'] ?> <?= $info['label'] ?></h2>
+    <?php if (!$ofType): ?>
+      <p class="photo-type-empty">Todavía no hay foto <?= $type === 'mini' ? 'de la miniatura' : 'del auto real' ?>.</p>
+    <?php endif; ?>
+    <div class="gallery-edit">
+      <?php foreach ($ofType as $idx => $img):
+        $isMain = $idx === 0 && count($ofType) > 1;
+      ?>
+      <div class="gallery-edit-item<?= $isMain ? ' is-cover' : '' ?>">
+        <img src="<?= htmlspecialchars($img['path']) ?>" alt="<?= $info['label'] ?>, foto <?= $idx+1 ?>">
+        <?php if ($isMain): ?>
+          <div class="gallery-edit-label">⭐ PRINCIPAL</div>
+        <?php elseif ($idx > 0): ?>
+        <form method="post" action="action.php">
+          <input type="hidden" name="action"   value="set_cover">
+          <?= csrfField() ?>
+          <input type="hidden" name="car_id"   value="<?= $id ?>">
+          <input type="hidden" name="image_id" value="<?= $img['id'] ?>">
+          <button type="submit" class="btn btn-gold btn-sm">⭐ PRINCIPAL</button>
+        </form>
         <?php endif; ?>
+
+        <!-- Corregir el tipo -->
+        <form method="post" action="action.php">
+          <input type="hidden" name="action"   value="set_image_type">
+          <?= csrfField() ?>
+          <input type="hidden" name="car_id"   value="<?= $id ?>">
+          <input type="hidden" name="image_id" value="<?= $img['id'] ?>">
+          <input type="hidden" name="type"     value="<?= $otherType ?>">
+          <button type="submit" class="btn btn-ghost btn-sm">🔁 <?= $otherType === 'mini' ? 'ES MINIATURA' : 'ES AUTO REAL' ?></button>
+        </form>
+
+        <!-- Eliminar foto -->
+        <form method="post" action="action.php"
+              onsubmit="return confirm('¿Eliminar esta foto?')">
+          <input type="hidden" name="action"   value="delete_image">
+          <?= csrfField() ?>
+          <input type="hidden" name="car_id"   value="<?= $id ?>">
+          <input type="hidden" name="image_id" value="<?= $img['id'] ?>">
+          <button type="submit" class="btn btn-danger btn-sm">🗑️ ELIMINAR</button>
+        </form>
       </div>
-      <div class="gallery-edit-label"><?= $isCover ? '⭐ PORTADA' : 'Foto ' . ($idx+1) ?></div>
-
-      <!-- Marcar como portada (solo si no es portada ya) -->
-      <?php if (!$isCover): ?>
-      <form method="post" action="action.php" style="margin-bottom:6px;">
-        <input type="hidden" name="action"   value="set_cover">
-        <?= csrfField() ?>
-        <input type="hidden" name="car_id"   value="<?= $id ?>">
-        <input type="hidden" name="image_id" value="<?= $img['id'] ?>">
-        <button type="submit" class="btn btn-gold btn-sm" style="width:100%">⭐ PORTADA</button>
-      </form>
-      <?php endif; ?>
-
-      <!-- Eliminar foto -->
-      <form method="post" action="action.php"
-            onsubmit="return confirm('¿Eliminar esta foto?')">
-        <input type="hidden" name="action"   value="delete_image">
-        <?= csrfField() ?>
-        <input type="hidden" name="car_id"   value="<?= $id ?>">
-        <input type="hidden" name="image_id" value="<?= $img['id'] ?>">
-        <button type="submit" class="btn btn-danger btn-sm" style="width:100%">🗑️ ELIMINAR</button>
-      </form>
+      <?php endforeach; ?>
     </div>
-    <?php endforeach; ?>
-  </div>
+  </section>
+  <?php endforeach; ?>
 </div>
 <?php endif; ?>
 
@@ -178,20 +191,14 @@ $fv = fn(string $key) => htmlspecialchars($car[$key] ?? '');
       </div>
 
       <!-- Upload nuevas fotos -->
-      <?php if (count($images) < 5): ?>
+      <?php if (count($images) < MAX_CAR_PHOTOS): ?>
       <div class="form-group full">
-        <label>AGREGAR FOTOS (<?= count($images) ?>/5 — podés seleccionar varias a la vez)</label>
-        <div class="upload-zone" id="uploadZone">
-          <input type="file" name="car_images[]" id="fileInput" accept="image/*" multiple onchange="previewImages(this)">
-          <div class="upload-zone-icon">📷</div>
-          <div class="upload-zone-text">Hacé clic o arrastrá imágenes</div>
-          <div class="upload-zone-sub">JPG, PNG, WebP · máx. 5 MB · hasta <?= 5 - count($images) ?> foto(s) más</div>
-          <div class="upload-preview" id="uploadPreview"></div>
-        </div>
+        <label>AGREGAR FOTOS (<?= count($images) ?> de <?= MAX_CAR_PHOTOS ?> cargadas, máx. 5 MB cada una)</label>
+        <?php include __DIR__ . '/_photo_upload.php'; ?>
       </div>
       <?php else: ?>
       <div class="form-group full">
-        <div class="alert alert-success">✅ Límite de 5 fotos alcanzado. Eliminá alguna para agregar otra.</div>
+        <div class="alert alert-success">✅ Límite de <?= MAX_CAR_PHOTOS ?> fotos alcanzado. Eliminá alguna para agregar otra.</div>
       </div>
       <?php endif; ?>
 
@@ -217,27 +224,3 @@ $fv = fn(string $key) => htmlspecialchars($car[$key] ?? '');
     <button type="submit" class="btn btn-danger">🗑️ ELIMINAR AUTO</button>
   </form>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  var zone = document.getElementById('uploadZone');
-  if (!zone) return;
-  zone.addEventListener('click', function(e) {
-    if (e.target === document.getElementById('fileInput')) return;
-    e.preventDefault();
-    e.stopPropagation();
-    document.getElementById('fileInput').click();
-  });
-  zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('dragover'); });
-  zone.addEventListener('dragleave', function() { zone.classList.remove('dragover'); });
-  zone.addEventListener('drop', function(e) {
-    e.preventDefault();
-    zone.classList.remove('dragover');
-    var fi = document.getElementById('fileInput');
-    if (e.dataTransfer.files.length && fi) {
-      fi.files = e.dataTransfer.files;
-      previewImages(fi);
-    }
-  });
-});
-</script>
