@@ -2893,3 +2893,26 @@ nav a.nav-fangio svg {
   width: 24px !important; /* 👈 Ajustá el ancho de la bandera */
   height: auto !important;
 }
+/* Foto redonda del piloto */
+.driver-avatar {
+  width: 32px; height: 32px; flex-shrink: 0;
+  border-radius: 50%; object-fit: cover;
+  background: var(--bg4); border: 1px solid var(--border2);
+}
+.driver-avatar-ini {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  font-family: 'Formula1', sans-serif; font-size: 10px; font-weight: 700; color: var(--text2);
+}
+.car-detail-pill-driver { align-items: center; }
+.car-detail-pill-driver .car-pill-value { display: flex; align-items: center; gap: 12px; }
+.car-detail-pill-driver .driver-avatar { width: 56px; height: 56px; }
+.car-detail-pill-driver .driver-avatar-ini { font-size: 16px; }
+
+/* Créditos de fotos (Sobre mí) */
+.photo-credits { margin-top: 24px; font-size: 13px; color: var(--muted); }
+.photo-credits summary { cursor: pointer; display: inline-block; padding: 6px 0; }
+.photo-credits summary:hover { color: var(--text2); }
+.photo-credits ul { list-style: none; margin: 10px 0 0; padding: 0; columns: 2; column-gap: 24px; }
+.photo-credits li { margin-bottom: 7px; line-height: 1.4; break-inside: avoid; overflow-wrap: anywhere; }
+.photo-credits a { color: var(--text2); }
+@media (max-width: 700px) { .photo-credits ul { columns: 1; } }

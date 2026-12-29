@@ -488,6 +488,20 @@ function getCarById(int $id): ?array {
 }
 
 // Genera el slug de un auto: "ferrari-f2004-schumacher-2004"
+// Foto redonda del piloto: una sola por piloto, en img/pilotos/<nombre>.webp.
+// Si no hay foto, muestra las iniciales.
+function driverAvatar(string $driver): string {
+    $slug = strtr(mb_strtolower($driver, 'UTF-8'), ['á'=>'a','ä'=>'a','é'=>'e','í'=>'i','ó'=>'o','ö'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n']);
+    $slug = trim(preg_replace('/[^a-z0-9]+/', '-', $slug), '-');
+    $file = "img/pilotos/$slug.webp";
+    if ($slug !== '' && is_file(__DIR__ . '/' . $file)) {
+        return '<img class="driver-avatar" src="' . $file . '" alt="" loading="lazy">';
+    }
+    $parts = preg_split('/\s+/u', trim(preg_replace('/\bJr\.?$/u', '', $driver)));
+    $ini   = mb_substr($parts[0], 0, 1) . (count($parts) > 1 ? mb_substr(end($parts), 0, 1) : '');
+    return '<span class="driver-avatar driver-avatar-ini" aria-hidden="true">' . htmlspecialchars(mb_strtoupper($ini, 'UTF-8')) . '</span>';
+}
+
 function makeCarSlug(array $car): string {
     $raw = $car['year'] . '-' . $car['team'] . '-' . $car['model'] . '-' . $car['driver'] . '-' . $car['id'];
     $slug = mb_strtolower($raw, 'UTF-8');

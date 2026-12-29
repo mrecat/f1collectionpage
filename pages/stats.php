@@ -195,7 +195,7 @@ $maxDecade = max(array_column($s['by_decade'], 'cnt') ?: [1]);
 .s2-progress-fill:not(.pfx-animated) { width: 0 !important; }
 .s2-progress-fill.pfx-animated { width: var(--target-w) !important; }
 
-.s2-bar-row {
+.s2-bar-row { min-height: 42px; box-sizing: border-box;
   display: flex; align-items: center; gap: 10px;
   margin: 0 -8px 3px; padding: 5px 8px; border-radius: 6px;
   color: inherit; text-decoration: none; transition: background .15s;
@@ -248,7 +248,7 @@ $maxDecade = max(array_column($s['by_decade'], 'cnt') ?: [1]);
 .s2-more:hover { border-color: var(--gold); }
 
 @media (max-width: 500px) {
-  .s2-bar-label { flex-basis: 158px; }
+  .s2-bar-label { flex-basis: 172px; }
   .s2-rec { min-height: 160px; }
   .s2-champ-grid { grid-template-columns: 1fr 1fr; }
 }
@@ -330,6 +330,7 @@ $maxDecade = max(array_column($s['by_decade'], 'cnt') ?: [1]);
       <?php foreach ($s['by_driver'] as $i => $row): if (!$row['driver']) continue; ?>
       <a class="s2-bar-row" href="?page=collection&driver=<?= rawurlencode($row['driver']) ?>">
         <span class="s2-bar-rank"><?= $i+1 ?></span>
+        <?= driverAvatar($row['driver']) ?>
         <span class="s2-bar-label"><?= htmlspecialchars($row['driver']) ?></span>
         <div class="s2-bar-track">
           <div class="s2-bar-fill gold" data-w="<?= round($row['cnt']/$maxDriver*100) ?>"></div>

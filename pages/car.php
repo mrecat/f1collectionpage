@@ -107,9 +107,9 @@ $backCrumb   = $isFangioCar ? 'Museo Fangio' : 'Colección';
 
     <div class="car-detail-pills">
       <?php if ($car['driver']): ?>
-        <div class="car-detail-pill">
+        <div class="car-detail-pill car-detail-pill-driver">
           <span class="car-pill-label">PILOTO</span>
-          <span class="car-pill-value">🧑‍✈️ <?= htmlspecialchars($car['driver']) ?></span>
+          <span class="car-pill-value"><?= driverAvatar($car['driver']) ?> <?= htmlspecialchars($car['driver']) ?></span>
         </div>
       <?php endif; ?>
       <?php if ($car['maker']): ?>

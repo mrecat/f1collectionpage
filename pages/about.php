@@ -70,6 +70,21 @@ $totalCars  = getTotalCars();
       </a>
     </div>
 
+    <!-- Créditos de las fotos de pilotos (img/pilotos/creditos.json) -->
+    <?php $creditos = json_decode((string)@file_get_contents(__DIR__ . '/../img/pilotos/creditos.json'), true) ?: []; ?>
+    <?php if ($creditos): ?>
+    <details class="photo-credits">
+      <summary>Créditos de fotos</summary>
+      <p>Las fotos de los pilotos son de Wikimedia Commons y están recortadas.</p>
+      <ul>
+        <?php foreach ($creditos as $c): ?>
+        <li><a href="<?= htmlspecialchars($c['url']) ?>" rel="noopener" target="_blank"><?= htmlspecialchars($c['piloto']) ?></a>: <?= htmlspecialchars($c['autor']) ?>,
+          <?php if ($c['licencia_url']): ?><a href="<?= htmlspecialchars($c['licencia_url']) ?>" rel="noopener" target="_blank"><?= htmlspecialchars($c['licencia']) ?></a><?php else: ?><?= htmlspecialchars($c['licencia']) ?><?php endif; ?></li>
+        <?php endforeach; ?>
+      </ul>
+    </details>
+    <?php endif; ?>
+
     <?php if ($admin): ?>
     <div class="about-admin-bar">
       <a href="?page=about_edit" class="btn btn-ghost">✏️ EDITAR ESTA PÁGINA</a>
