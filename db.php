@@ -216,8 +216,22 @@ function thumbPath(?string $path): string {
     return is_file(__DIR__ . '/' . $thumb) ? $thumb : $path;
 }
 
+// GD es la extensión de PHP que procesa imágenes. En XAMPP viene apagada: se
+// prende en php.ini sacando el ";" de la línea ;extension=gd y reiniciando Apache.
+function canProcessImages(): bool {
+    return function_exists('imagewebp') && function_exists('imagecreatefromstring');
+}
+
+// Crea las copias livianas que falten, por ejemplo de fotos cargadas con GD apagado.
+function createMissingThumbs(): void {
+    if (!canProcessImages()) return;
+    foreach (getDB()->query("SELECT path FROM car_images")->fetchAll(PDO::FETCH_COLUMN) as $path) {
+        if (!is_file(__DIR__ . '/' . thumbFor($path))) createThumb($path);
+    }
+}
+
 function createThumb(string $path): void {
-    if (!function_exists('imagewebp') || !function_exists('imagecreatefromstring')) return;
+    if (!canProcessImages()) return;
     $data = @file_get_contents(__DIR__ . '/' . $path);
     $img  = $data !== false ? @imagecreatefromstring($data) : false;
     if (!$img) return;
@@ -752,6 +766,7 @@ function handleMultiImageUpload(int $carId): void {
             }
         }
     }
+    createMissingThumbs();
 }
 
 function deleteCarImageByIndex(int $carId, int $imageId): void {

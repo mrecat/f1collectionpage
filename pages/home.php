@@ -39,13 +39,6 @@ foreach ($mosaicPool as $i => $m) {
     <div class="home-hero-bg" style="background-image:url('<?= htmlspecialchars($hero['thumb']) ?>')"></div>
   <?php endif; ?>
   <div class="home-hero-overlay"></div>
-  <div class="f1-lights" role="img" aria-label="Semáforo de largada">
-    <span class="f1-light"></span>
-    <span class="f1-light"></span>
-    <span class="f1-light"></span>
-    <span class="f1-light"></span>
-    <span class="f1-light"></span>
-  </div>
   <div class="home-hero-content">
     <div class="home-hero-eyebrow">🏁 MUSEO VIRTUAL DE FÓRMULA 1</div>
     <!--<h1 class="home-hero-title">UNA COLECCIÓN<br><span>DE OTRO MUNDO</span></h1> -->

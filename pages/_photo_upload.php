@@ -2,6 +2,9 @@
 // Zonas de subida de fotos, una por tipo. Las usan add.php y edit.php;
 // app.js les da el clic, el arrastre y la vista previa.
 ?>
+<?php if (!canProcessImages()): ?>
+<div class="alert alert-error"><span>⚠️ Este PHP tiene apagada la extensión GD: las fotos se guardan sin achicar y sin su versión liviana. En XAMPP: Apache → Config → php.ini, sacá el ";" de <code>;extension=gd</code> y reiniciá Apache.</span></div>
+<?php endif; ?>
 <div class="photo-upload-grid">
   <?php foreach (PHOTO_TYPES as $type => $info): ?>
   <div>

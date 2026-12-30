@@ -723,65 +723,6 @@
 .home-hero-sub { text-shadow: 0 2px 12px rgba(0,0,0,.8); }
 
 /* ───────────────────────────────────────────
-   22. HOME — semáforo de largada
-   Las cinco luces se encienden una por una y se apagan todas
-   juntas, como en la largada real. Por eso cada luz tiene su
-   propio keyframe en lugar de un delay.
-   ─────────────────────────────────────────── */
-.f1-lights {
-  position: absolute;
-  top: 22px;
-  right: 26px;
-  z-index: 2;
-  display: flex;
-  gap: 9px;
-  padding: 11px 13px;
-  background: rgba(0,0,0,.62);
-  border: 1px solid rgba(255,255,255,.13);
-  border-radius: 10px;
-  backdrop-filter: blur(8px);
-}
-.f1-light {
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: #1b1b1f;
-  box-shadow: inset 0 0 0 2px #2c2c32;
-  display: block;
-}
-.f1-light:nth-child(1) { animation: f1-light-1 6s infinite; }
-.f1-light:nth-child(2) { animation: f1-light-2 6s infinite; }
-.f1-light:nth-child(3) { animation: f1-light-3 6s infinite; }
-.f1-light:nth-child(4) { animation: f1-light-4 6s infinite; }
-.f1-light:nth-child(5) { animation: f1-light-5 6s infinite; }
-
-@keyframes f1-light-1 {
-  0%, 9%     { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-  10%, 74%   { background: #ff1e12; box-shadow: 0 0 20px 4px rgba(255,30,18,.72); }
-  75%, 100%  { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-}
-@keyframes f1-light-2 {
-  0%, 21%    { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-  22%, 74%   { background: #ff1e12; box-shadow: 0 0 20px 4px rgba(255,30,18,.72); }
-  75%, 100%  { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-}
-@keyframes f1-light-3 {
-  0%, 33%    { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-  34%, 74%   { background: #ff1e12; box-shadow: 0 0 20px 4px rgba(255,30,18,.72); }
-  75%, 100%  { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-}
-@keyframes f1-light-4 {
-  0%, 45%    { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-  46%, 74%   { background: #ff1e12; box-shadow: 0 0 20px 4px rgba(255,30,18,.72); }
-  75%, 100%  { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-}
-@keyframes f1-light-5 {
-  0%, 57%    { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-  58%, 74%   { background: #ff1e12; box-shadow: 0 0 20px 4px rgba(255,30,18,.72); }
-  75%, 100%  { background: #1b1b1f; box-shadow: inset 0 0 0 2px #2c2c32; }
-}
-
-/* ───────────────────────────────────────────
    23. HOME — cinta con las escuderías
    ─────────────────────────────────────────── */
 .f1-ticker {
@@ -874,7 +815,6 @@ nav a.active::before {
    ─────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .home-hero-bg,
-  .f1-light,
   .f1-ticker-track,
   .f1-checker-strip { animation: none !important; }
   .home-hero-bg { transform: scale(1.06); }
@@ -883,10 +823,6 @@ nav a.active::before {
 /* ───────────────────────────────────────────
    26. Celular y tablet
    ─────────────────────────────────────────── */
-@media (max-width: 900px) {
-  .f1-lights { top: 14px; right: 14px; gap: 6px; padding: 8px 10px; }
-  .f1-light  { width: 14px; height: 14px; }
-}
 @media (max-width: 768px) {
   .coll-card-year, .mini-card-year { font-size: 23px; right: 9px; }
   .coll-card::after, .mini-card::after { width: 18px; height: 18px; }
@@ -915,9 +851,6 @@ nav a.active::before {
       linear-gradient(0deg, rgba(225,6,0,.12) 0%, transparent 38%);
   }
   .home-hero-bg { filter: brightness(.66) saturate(1.06) contrast(1.06); }
-}
-@media (max-width: 560px) {
-  .f1-lights { display: none; }
 }
 
 /* ───────────────────────────────────────────
